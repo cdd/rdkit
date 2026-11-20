@@ -2,7 +2,6 @@
 
 #include <GraphMol/MacroMol.h>
 #include <GraphMol/MacroMolTemplateLibrary.h>
-
 #include <GraphMol/SmilesParse/SmilesWrite.h>
 #include <GraphMol/SubstanceGroup.h>
 #include <catch2/catch_all.hpp>

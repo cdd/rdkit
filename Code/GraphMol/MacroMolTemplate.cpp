@@ -297,8 +297,8 @@ const MacroMolTemplate *MacroMolTemplateLibrary::getBySymbol(
   return nullptr;
 }
 
-std::vector<const MacroMolTemplate *>
-MacroMolTemplateLibrary::getTemplates() const {
+std::vector<const MacroMolTemplate *> MacroMolTemplateLibrary::getTemplates()
+    const {
   std::vector<const MacroMolTemplate *> templates;
   templates.reserve(byName.size());
   for (const auto &entry : byName) {

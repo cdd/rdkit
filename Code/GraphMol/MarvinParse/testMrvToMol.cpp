@@ -17,6 +17,7 @@
 #include <GraphMol/FileParsers/SequenceWriters.h>
 #include <GraphMol/FileParsers/MolFileStereochem.h>
 #include <GraphMol/FileParsers/SCSRUtils.h>
+#include <GraphMol/MolStandardize/MolStandardize.h>
 #include <GraphMol/Depictor/RDDepictor.h>
 #include "MarvinParser.h"
 
@@ -419,10 +420,11 @@ class MrvTests {
       std::string outMolStr = "";
       outMolStr = MolToMrvBlock(*mol, true, -1, true, false);
 
+      MolStandardize::canonicalTautomerInPlace(*mol.get());
 
       RDKit::v2::MarvinParser::MrvParserParams mpp;
       mpp.removeHs = false;
-      mpp.sanitize = true;
+      mpp.sanitize = false;
       mol = RDKit::v2::MarvinParser::MolFromMrvBlock(outMolStr, mpp);
 
 

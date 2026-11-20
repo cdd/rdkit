@@ -40,7 +40,7 @@ public:
     RemovedHbondLeavingGroups, //<! the hbonds are retained as  bonds, but all SAPs and 
                         // leaving groups are defined - this is the standard form
                         // for SCSR (and maybe HELM)
-                        // this form should be converted to on the other forms
+                        // this form should be converted to one the other forms
                         // before calling the routine to make fully atomistic
                         // mol blocks
     FullHBonds,  //<!The hbonds have MacroBondInfo entries
@@ -90,6 +90,8 @@ private:
 
 
 public:
+
+    static std::unique_ptr<RDKit::MacroMol> &getCanonTemplates();
 
     static RDKIT_FILEPARSERS_EXPORT void AdjustBaseHBonds(
         std::unique_ptr<RDKit::MacroMol> &macroMol,  SCSRBaseHbondOptions scsrBaseHbondOptions);

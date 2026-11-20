@@ -253,6 +253,7 @@ const std::vector<std::string> sGroupClasses = {
     "AA",        "dAA",    "DNA",     "RNA",      "SUGAR",    "BASE",
     "PHOSPHATE", "LINKER", "CHEM",    "LGRP",     "MODAA",    "MODdAA",
     "MODDNA",    "MODRNA", "XLINKAA", "XLINKdAA", "XLINKDNA", "XLINKRNA",
+    "AminoAcid", "NucleicAcid", "Chemical",
 };
 
 RDKIT_GRAPHMOL_EXPORT bool isValidType(const std::string &type);

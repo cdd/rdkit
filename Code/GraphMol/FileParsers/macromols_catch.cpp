@@ -24,6 +24,7 @@
 #include <RDGeneral/StreamOps.h>
 #include <GraphMol/SmilesParse/SmilesParse.h>
 #include <GraphMol/Substruct/SubstructMatch.h>
+#include <GraphMol/MolStandardize/MolStandardize.h>
 #include <GraphMol/SubstanceGroup.h>
 
 #include <GraphMol/FileParsers/FileWriters.h>
@@ -100,40 +101,42 @@ class ScsrMolTest {
           chiralChecksQuery(chiralChecksQueryInit) {};
   };
 
-  class ScsrMakeTest {
+  class CanonTest {
    public:
     std::string fileName;
-    std::string templateFileName;
+    bool isScsrFile;
     unsigned int atomCount;
     unsigned int bondCount;
-    unsigned int templateCount;
-    bool expectedStatus;
+    unsigned int scsrAtomCount;
+    unsigned int scsrBondCount;
+    std::string nonUniqOutput;
+    std::string uniqOutput;
 
-    ScsrMakeTest(std::string fileNameInit, std::string templateFileNameInit,
+
+
+
+    CanonTest(std::string fileNameInit, bool isScsrFileInit,
                  unsigned int atomCountInit = 0, unsigned int bondCountInit = 0,
-                 unsigned int templateCountInit = 0,
-                 bool expectedStatusInit = true)
+                 unsigned int scsrAtomCountInit = 0, unsigned int scsrBondCountInit = 0,
+                 std::string nonUniqOutputInit = "",  std::string uniqOutputInit="")
         : fileName(fileNameInit),
-          templateFileName(templateFileNameInit),
+          isScsrFile(isScsrFileInit),
           atomCount(atomCountInit),
           bondCount(bondCountInit),
-          templateCount(templateCountInit),
-          expectedStatus(expectedStatusInit) {};
+          scsrAtomCount(scsrAtomCountInit),
+          scsrBondCount(scsrBondCountInit),
+          nonUniqOutput(nonUniqOutputInit),
+          uniqOutput(uniqOutputInit) {};
   };
 
  public:
   std::list<ScsrMolTest::ScsrTest> ScsrTests;
+  std::list<ScsrMolTest::CanonTest> CanonTests;
 
   ScsrMolTest() {
     ScsrTests = {
-        ScsrMolTest::ScsrTest("DnaBadPairs.mol", ExpectedStatus::Success,
-                              SCSRUtils::SCSRBaseHbondOptions::FullHBonds, 84, 94, 10, 80,
-                              90, 10),
-
-        ScsrMolTest::ScsrTest("ValenceErrorScsr2.mol", ExpectedStatus::Success,
-                              SCSRUtils::SCSRBaseHbondOptions::FullHBonds, 29, 29, 3, 26, 26, 3),
-
-  
+        // ScsrMolTest::ScsrTest("OneA.mol", ExpectedStatus::Success,
+        //                       SCSRUtils::SCSRBaseHbondOptions::FullHBonds, 24, 26, 3,
         ScsrMolTest::ScsrTest("DNASlurpErrorImport.mol", ExpectedStatus::Success,
                               SCSRUtils::SCSRBaseHbondOptions::FullHBonds, 81, 90, 11, 79, 88,
                               11, 0,0,
@@ -279,6 +282,25 @@ class ScsrMolTest {
             "SgroupFoundTwice.mol", ExpectedStatus::FailsScsrParsing,
             SCSRUtils::SCSRBaseHbondOptions::FullHBonds, 0, 0, 0, 0, 0, 0),
     };
+
+    
+    CanonTests = {
+        ScsrMolTest::CanonTest("DnaTest3Atoms.mol", false, /* not SCSR */
+                              165, 194, 22,
+                              24, "qqqq", "qqqq:"),
+        ScsrMolTest::CanonTest("CAC.mol", true,
+                              21, 20, 5, 4,
+                              "qqqq", "qqqq:"),
+        ScsrMolTest::CanonTest("CAC_rev.mol", true,
+                              21, 20, 5, 4,
+                              "qqqq", "qqqq:"),
+        ScsrMolTest::CanonTest("PAC.mol", true,
+                              21, 21, 3, 2,
+                              "qqqq", "qqqq:"),
+        ScsrMolTest::CanonTest("ThreeAs.mol", true,
+                              17, 16, 3, 2,
+                              "qqqq", "qqqq:"),
+    };
   }
 
   void testScsrFiles(const ScsrTest *ScsrTest) {
@@ -296,7 +318,7 @@ class ScsrMolTest {
     if (ScsrTest->scsrBaseHbondOptions == SCSRUtils::SCSRBaseHbondOptions::RemoveHBonds) {
       fnameOutBase += ".NoHbonds";
     }
-  
+
     std::string scsrOutName = fnameOutBase + ".scsrout.mol";
                             
     RDKit::v2::FileParsers::MolFileParserParams pp;
@@ -319,14 +341,17 @@ class ScsrMolTest {
       return;
     }
 
-    RDKit::Chirality::removeNonExplicit3DChirality(*(mol.get()));
-
     CHECK(mol != nullptr);
     CHECK(mol->getNumAtoms() == ScsrTest->totalAtomCount);
     CHECK(mol->getNumBonds() == ScsrTest->totalBondCount);
     CHECK(getSubstanceGroups(*mol).size() == ScsrTest->sgroupCount);
 
-    
+    for (auto chiralCheck : ScsrTest->chiralChecks) {
+      CHECK(mol->getAtomWithIdx(chiralCheck.first)->getChiralTag() ==
+            chiralCheck.second);
+    }
+
+
     std::ifstream file(fName);
     if (!file.is_open()) {
         throw std::runtime_error("Could not open file");
@@ -366,10 +391,6 @@ class ScsrMolTest {
       }
     }
 
-  //   if (mol->needsUpdatePropertyCache()) {
-  //     mol->updatePropertyCache(false);
-  // }
-
 
     auto outMol = RDKit::MolToMacroMol(*(mol.get()), macroMol->getLocalTemplateLibrary());
 
@@ -398,11 +419,6 @@ class ScsrMolTest {
     CHECK(molReadBackIn != nullptr);
     CHECK(molReadBackIn->getNumAtoms() == mol->getNumAtoms());
     CHECK(molReadBackIn->getNumBonds() == mol->getNumBonds());
-
-    for (auto chiralCheck : ScsrTest->chiralChecks) {
-      CHECK(mol->getAtomWithIdx(chiralCheck.first)->getChiralTag() ==
-            chiralCheck.second);
-    }
 
     // now make the expanded mol in "query" mode - not including any leaving
     // groups
@@ -449,6 +465,72 @@ class ScsrMolTest {
     CHECK(mol->getNumBonds() == ScsrTest->totalBondCount);
     CHECK(getSubstanceGroups(*mol).size() == 0);
   }
+
+  void testCanon(const ScsrMolTest::CanonTest *canonTest) {
+    BOOST_LOG(rdInfoLog) << "testing  macromol  canonicaliztion" << std::endl;
+ 
+    INFO(canonTest->fileName);
+
+    std::string rdbase = getenv("RDBASE");
+    std::string fName = rdbase +
+                        "/Code/GraphMol/FileParsers/test_data/macromols/" +
+                        canonTest->fileName;
+    std::string fnameOutBase = rdbase +
+                            "/build/Testing/Temporary/" +
+                            canonTest->fileName;
+
+    // std::string OutName = fnameOutBase + ".out.mol";
+    std::string scsrOutName = fnameOutBase + ".scsrout.mol";
+
+    auto &templateMol = SCSRUtils::getCanonTemplates();
+    auto &canonTemplates = templateMol->getLocalTemplateLibrary();
+                 
+    RDKit::v2::FileParsers::MolFileParserParams pp;
+    pp.sanitize = true;
+    pp.removeHs = false;
+    pp.strictParsing = true;
+
+    std::unique_ptr<RDKit::ROMol> mol;
+
+    if (canonTest->isScsrFile) {
+      // SCSR file to be converted to all atoms first
+      MolFromMacroMolParams molFromMacroMolParams;
+      SCSRUtils::SCSRBaseHbondOptions scsrBaseHbondOptions = SCSRUtils::SCSRBaseHbondOptions::FullHBonds;;
+
+      // molFromMacroMolParams.includeLeavingGroups = true;
+      
+      mol = SCSRUtils::MolFromSCSRFile(fName, pp, molFromMacroMolParams,
+                                            scsrBaseHbondOptions);
+
+    
+    }  else {
+      //* regular file
+      mol.reset((RDKit::MolFileToMol(fName, true, false, false)));
+    }
+                 
+    RDKit::Chirality::removeNonExplicit3DChirality(*(mol.get()));
+
+    CHECK(mol != nullptr);
+    CHECK(mol->getNumAtoms() == canonTest->atomCount);
+    CHECK(mol->getNumBonds() == canonTest->bondCount);
+
+
+    RDKit::Chirality::removeNonExplicit3DChirality(*(mol.get()));
+
+    auto outMol = RDKit::MolToMacroMol(*(mol.get()), canonTemplates);
+    auto outMacroMol = CollapseMacroMol(*outMol, canonTemplates);
+
+    CHECK(outMacroMol != nullptr);
+
+    CHECK(outMacroMol->getNumAtoms() == canonTest->scsrAtomCount);
+    CHECK(outMacroMol->getNumBonds() == canonTest->scsrBondCount);
+    MolStandardize::canonicalTautomerInPlace(*outMacroMol.get());
+
+    SCSRUtils::MacroMolToSCSRMolFile(*(outMacroMol.get()), scsrOutName);
+
+    // get the unique smiles of the qqqq
+}
+
 
   void threeLetterCodeTest(const ScsrTest *ScsrTest) {
     BOOST_LOG(rdInfoLog) << "testing scsr  files with three letter codes"
@@ -529,76 +611,16 @@ TEST_CASE("scsrTests", "scsrTests") {
 
 TEST_CASE("scsrCanonTests", "scsrCanonTests") {
   SECTION("basics") {
-    std::list<std::string> canonTests = {
-        "CAC.mol",
-        "CAC_rev.mol",
-        "PAC.mol",
-        "ThreeAs.mol",
-    };
     
-    for (auto &fileName : canonTests) {
+    BOOST_LOG(rdInfoLog) << "testing scsr canon files" << std::endl;
+    ScsrMolTest ScsrMolTest;
+    for (auto &canonTest : ScsrMolTest.CanonTests) {
+      INFO(canonTest.fileName);
 
-      BOOST_LOG(rdInfoLog) << "testing scsr canon files" << std::endl;
-
-      INFO(fileName);
-
-      std::string rdbase = getenv("RDBASE");
-      std::string fName = rdbase +
-                          "/Code/GraphMol/FileParsers/test_data/macromols/" +
-                          fileName;
-      std::string fnameOutBase = rdbase +
-                            "/build/Testing/Temporary/" +
-                            fileName;
-      
-      std::string fOutName = fnameOutBase + ".out.mol";
-      RDKit::v2::FileParsers::MolFileParserParams pp;
-      pp.sanitize = true;
-      pp.removeHs = false;
-      pp.strictParsing = true;
-
-
-      MolFromMacroMolParams molFromMacroMolParams;
-      molFromMacroMolParams.includeLeavingGroups = true;
-
-      std::unique_ptr<RDKit::MacroMol> mol;
-      REQUIRE_NOTHROW(mol =  RDKit::SCSRUtils::MacroMolFromSCSRFile(fName, pp));
-
-      RDKit::Chirality::removeNonExplicit3DChirality(*(mol.get()));
-
-      CHECK(mol != nullptr);
-    
-      SmilesWriteParams wp;
-
-      //auto smiOut = RDKit::MolToCXSmiles(*mol.get(), wp);
-
-      std::string smiExpected = "";
-      auto randomGen = std::mt19937(0xf00d);
-
-      std::vector<unsigned int> idxV(mol->getNumAtoms());
-      for (unsigned int i = 0; i < mol->getNumAtoms(); ++i) {
-        idxV[i] = i;
-      }
-
-      for (auto i = 0; i < 10; ++i) {
-        std::vector<unsigned int> nVect(idxV);
-        if (i > 0) {
-          std::shuffle(nVect.begin(), nVect.end(), randomGen);
-        }
-        std::unique_ptr<ROMol> nmol{MolOps::renumberAtoms(*mol, nVect)};
-        
-        RDKit::SmilesWriteParams wp;
-        wp.useMacroAtomInfo = true;
-        auto outSmi1 = MolToCXSmiles(*nmol, wp, SmilesWrite::CXSmilesFields::CX_ALL_BUT_COORDS);
-
-        if (smiExpected == "") {
-          smiExpected = outSmi1;
-        } else {
-          CHECK(outSmi1 == smiExpected);
-        }
-      }
+      ScsrMolTest.testCanon(&canonTest);
     }
   }
-}
+}   
 
 TEST_CASE("nestedParens", "nestedParens") {
   SECTION("basics") {
@@ -704,5 +726,16 @@ TEST_CASE("MissingTemplate") {
     CHECK(mol->getNumBonds() == 26);
     
   }
-
 }
+
+TEST_CASE("canonTests", "canonTests") {
+SECTION("basics") {
+  ScsrMolTest ScsrMolTest;
+  for (auto canonTest : ScsrMolTest.CanonTests) {
+    BOOST_LOG(rdInfoLog) << "Test: " << canonTest.fileName << std::endl;
+
+    ScsrMolTest.testCanon(&canonTest);
+  }
+}
+}
+

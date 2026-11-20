@@ -59,7 +59,7 @@ MainGroupQuery makeMainGroupQuery(const MacroMolTemplate &templ) {
   auto query = std::make_unique<RWMol>(templ.getMol());
   query->beginBatchEdit();
   for (auto atom : query->atoms()) {
-    if (!mainAtomSet.count(atom->getIdx())) {
+    if (!mainAtomSet.contains(atom->getIdx())) {
       query->removeAtom(atom);
     }
   }

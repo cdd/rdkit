@@ -25,6 +25,7 @@
 #include <GraphMol/Chirality.h>
 #include <GraphMol/MonomerInfo.h>
 #include <GraphMol/MolPickler.h>
+#include <GraphMol/MolStandardize/MolStandardize.h>
 #include <GraphMol/FileParsers/FileParsers.h>
 #include <GraphMol/FileParsers/SequenceParsers.h>
 #include <GraphMol/SmilesParse/SmilesParse.h>
@@ -63,6 +64,89 @@ TEST_CASE("Sanitization tests", "[molops]") {
       MolOps::sanitizeMol(*mol, opThatFailed, MolOps::SANITIZE_KEKULIZE);
       CHECK(!mol->getAtomWithIdx(0)->getIsAromatic());
       CHECK(!mol->getAtomWithIdx(10)->getIsAromatic());
+    }
+  }
+}
+
+TEST_CASE("Sanitization test2", "[molops]") {
+  auto molBlock = R"(
+  -INDIGO-11182616552D
+
+  0  0  0  0  0  0  0  0  0  0  0 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 12 13 2 0 0
+M  V30 BEGIN ATOM
+M  V30 1 N 19.075 -7.11423 0.0 0
+M  V30 2 C 19.075 -8.11423 0.0 0
+M  V30 3 C 19.941 -8.61423 0.0 0
+M  V30 4 C 20.807 -8.11423 0.0 0
+M  V30 5 N 20.807 -7.11423 0.0 0
+M  V30 6 C 19.941 -6.61423 0.0 0
+M  V30 7 N 19.733 -9.59223 0.0 0
+M  V30 8 C 18.738 -9.69623 0.0 0
+M  V30 9 N 18.331 -8.78323 0.0 0
+M  V30 10 O 21.673 -8.61423 0.0 0
+M  V30 11 H 17.353 -8.57523 0.0 0
+M  V30 12 N 19.941 -5.61423 0.0 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 2 6 1
+M  V30 2 1 1 2
+M  V30 3 2 2 3z
+M  V30 4 1 3 4
+M  V30 5 1 4 5
+M  V30 6 1 5 6
+M  V30 7 1 2 9
+M  V30 8 1 9 8
+M  V30 9 2 8 7
+M  V30 10 1 7 3
+M  V30 11 2 4 10
+M  V30 12 1 9 11
+M  V30 13 1 6 12
+M  V30 END BOND
+M  V30 BEGIN SGROUP
+M  V30 1 SUP 1 ATOMS=(1 11) XBONDS=(1 12) BRKXYZ=(9 0.489000 -0.104000 0.0000-
+M  V30 00 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000) LABEL=H CLAS-
+M  V30 S=LGRP
+M  V30 2 SUP 2 ATOMS=(11 1 2 3 4 5 6 7 8 9 10 12) XBONDS=(1 12) BRKXYZ=(9 -0.-
+M  V30 489000 0.104000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 -
+M  V30 0.000000) LABEL=G CLASS=BASE ESTATE=E SAP=(3 9 11 Al) SEQID=1 NATREPLA-
+M  V30 CE=BASE/G
+M  V30 END SGROUP
+M  V30 END CTAB
+M  END
+)";
+  
+RDKit::v2::FileParsers::MolFileParserParams pp;
+  pp.sanitize = false;      /**< sanitize the molecule after building it */
+  pp.removeHs = false;      /**< remove Hs after constructing the molecule */
+  pp.strictParsing = false;
+
+  std::unique_ptr<RWMol> mol(MolFromMolBlock(molBlock, pp));
+  REQUIRE(mol);
+  REQUIRE(mol->getNumAtoms() == 12);
+
+  SECTION("properties") {
+    mol->updatePropertyCache();
+    // CHECK(mol->getAtomWithIdx(0)->getTotalNumHs() == 1);
+    // CHECK(!mol->getAtomWithIdx(0)->getIsAromatic());
+    // CHECK(mol->getAtomWithIdx(10)->getIsAromatic());
+    SECTION("aromaticity") {
+      unsigned int opThatFailed;
+      MolOps::sanitizeMol(*mol, opThatFailed, MolOps::SANITIZE_SETAROMATICITY);
+      // mol->debugMol(std::cerr);
+      //CHECK(mol->getAtomWithIdx(10)->getIsAromatic());
+      // blocked by #1730
+      // CHECK(mol->getAtomWithIdx(0)->getIsAromatic());
+
+      MolStandardize::canonicalTautomerInPlace(*mol.get());
+
+      REQUIRE_NOTHROW(MolOps::sanitizeMol(*mol, opThatFailed, MolOps::SANITIZE_KEKULIZE));
+      // CHECK(!mol->getAtomWithIdx(0)->getIsAromatic());
+      // CHECK(!mol->getAtomWithIdx(10)->getIsAromatic());
+      std::string molBlockOut;
+      REQUIRE_NOTHROW(molBlockOut = MolToMolBlock(*mol));
+
     }
   }
 }

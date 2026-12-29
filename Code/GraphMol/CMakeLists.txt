@@ -156,6 +156,7 @@ if (RDK_BUILD_NANOBIND_WRAPPERS)
 endif ()
 
 add_subdirectory(MolStandardize)
+add_subdirectory(CanonMacroMol)
 add_subdirectory(ScaffoldNetwork)
 add_subdirectory(MolEnumerator)
 add_subdirectory(Abbreviations)

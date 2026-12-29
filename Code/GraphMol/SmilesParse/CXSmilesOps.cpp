@@ -2309,8 +2309,55 @@ std::string get_coord_or_hydrogen_bonds_block(
   return res;
 }
 
+std::string get_macro_mol_bond_block(const ROMol &mol, 
+    const std::vector<unsigned int> &atomOrder,
+    const std::vector<unsigned int> &bondOrder) {
+
+  // invert the atoms order - get list from old number to new
+
+  std::map<unsigned int, unsigned int> oldToNewAtomIdx;
+
+  for (unsigned int index=0 ; index < atomOrder.size() ; ++index) {
+    oldToNewAtomIdx[atomOrder[index]] = index;
+  }
+
+  bool foundOne = false;
+  std::string res = "";
+  for (unsigned int i = 0; i < bondOrder.size(); ++i) {
+    if (i) {
+      res += ",";
+    }
+    auto idx = bondOrder[i];
+    const auto bond = mol.getBondWithIdx(idx);
+    const auto macroBondInfo = bond->getMacroBondInfo();
+    if (macroBondInfo != nullptr ) {
+      bool firstmBond = true;
+      for (auto &mBond : macroBondInfo->getBonds()) {
+        if (!firstmBond) {
+          res += ":";
+        }
+        
+        auto beginAttachType =  mBond.beginAttachPt;
+        auto endAttachType =  mBond.endAttachPt;
+        if (oldToNewAtomIdx[bond->getBeginAtomIdx()] > oldToNewAtomIdx[bond->getEndAtomIdx()]) {
+          std::swap(beginAttachType, endAttachType);
+        }
+
+        res += std::to_string(beginAttachType) + ";" + std::to_string(endAttachType) + ";" + std::to_string(mBond.bondType);
+        firstmBond = false;
+        foundOne = true;
+      }
+    }
+  }
+
+  if (foundOne) { 
+    return res;
+  }
+  return "";
+}
+
 std::string get_zerobonds_block(const ROMol &mol,
-                                const std::vector<unsigned int> &,
+                                const std::vector<unsigned int> &atomOrder,
                                 const std::vector<unsigned int> &bondOrder) {
   std::string res = "";
   for (unsigned int i = 0; i < bondOrder.size(); ++i) {
@@ -2629,6 +2676,17 @@ std::string getCXExtensions(const ROMol &mol, std::uint32_t flags) {
     const auto block = get_coord_or_hydrogen_bonds_block(
         mol, Bond::BondType::HYDROGEN, "H", atomOrder, bondOrder);
     appendToCXExtension(block, res);
+  }
+
+  if (flags & SmilesWrite::CXSmilesFields::CX_MACROMOL_BONDS) {
+    auto mmb_block = get_macro_mol_bond_block(
+        mol, atomOrder, bondOrder);
+    if (!mmb_block.empty()) {
+      if (res.size() > 1) {
+        res += ",";
+      }
+      res += "MMB(" + mmb_block + ")";
+    }
   }
 
   if (flags & SmilesWrite::CXSmilesFields::CX_ZERO_BONDS) {

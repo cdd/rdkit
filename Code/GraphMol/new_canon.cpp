@@ -413,7 +413,7 @@ void getNbrs(const ROMol &mol, const Atom *at, const std::span<int> ids) {
 
 bondholder makeBondHolder(const Bond *bond, unsigned int otherIdx,
                           bool includeChirality,
-                          bool includeMacroAtomInfo,
+                          bool includeMacroBondInfo,
                           const std::vector<Canon::canon_atom> &atoms) {
   PRECONDITION(bond, "bad pointer");
   Bond::BondStereo stereo = Bond::STEREONONE;
@@ -485,11 +485,11 @@ bondholder makeBondHolder(const Bond *bond, unsigned int otherIdx,
     }
   }
 
-  if (includeMacroAtomInfo) {
-    auto macroAtomInfo = bond->getMacroBondInfo();
-    if (macroAtomInfo)
+  if (includeMacroBondInfo) {
+    auto macroBondInfo = bond->getMacroBondInfo();
+    if (macroBondInfo)
     {
-      for (auto bondInfo : macroAtomInfo->getBonds()) {
+      for (auto bondInfo : macroBondInfo->getBonds()) {
         if (bond->getBeginAtomIdx() == otherIdx) {
           res.dp_macroBondInfo.addBond(bondInfo.endAttachPt, bondInfo.beginAttachPt, bondInfo.bondType);
         } else {
@@ -506,7 +506,7 @@ bondholder makeBondHolder(const Bond *bond, unsigned int otherIdx,
 }
 void getBonds(const ROMol &mol, const Atom *at, BondholderVector &nbrs,
               bool includeChirality,
-              bool includeMacroAtomInfo,
+              bool includeMacroBondInfo,
               const std::vector<Canon::canon_atom> &atoms) {
   PRECONDITION(at, "bad pointer");
   ROMol::OEDGE_ITER beg, end;
@@ -515,7 +515,7 @@ void getBonds(const ROMol &mol, const Atom *at, BondholderVector &nbrs,
     const Bond *bond = (mol)[*beg];
     ++beg;
     nbrs.push_back(makeBondHolder(bond, bond->getOtherAtomIdx(at->getIdx()),
-                                  includeChirality, includeMacroAtomInfo, atoms));
+                                  includeChirality, includeMacroBondInfo, atoms));
   }
   std::sort(nbrs.begin(), nbrs.end(), bondholder::greater);
 }
@@ -611,7 +611,7 @@ void advancedInitCanonAtom(const ROMol &mol, Canon::canon_atom &atom,
 void initCanonAtoms(const ROMol &mol, std::vector<Canon::canon_atom> &atoms,
                     std::span<int> neighborIds, bool includeChirality,
                     bool includeStereoGroups,
-                    bool includeMacroAtomInfo) {
+                    bool includeMacroBondInfo) {
   PRECONDITION(neighborIds.size() >= 2 * mol.getNumBonds(),
                "neighbor ID storage is too small");
   for (unsigned int i = 0; i < mol.getNumAtoms(); ++i) {
@@ -619,7 +619,7 @@ void initCanonAtoms(const ROMol &mol, std::vector<Canon::canon_atom> &atoms,
     neighborIds = neighborIds.subspan(atoms[i].degree);
     advancedInitCanonAtom(mol, atoms[i], i);
     atoms[i].bonds.reserve(atoms[i].degree);
-    getBonds(mol, atoms[i].atom, atoms[i].bonds, includeChirality, includeMacroAtomInfo, atoms);
+    getBonds(mol, atoms[i].atom, atoms[i].bonds, includeChirality, includeMacroBondInfo, atoms);
   }
   if (includeChirality && includeStereoGroups) {
     unsigned int sgidx = 1;
@@ -858,7 +858,7 @@ void rankMolAtoms(const ROMol &mol, std::vector<unsigned int> &res,
                   bool includeAtomMaps, bool includeChiralPresence,
                   bool includeStereoGroups, bool useNonStereoRanks,
                   bool includeRingStereo, bool includeRgroupLabels,
-                  bool includeMacroAtomInfo) {
+                  bool includeTemplateInfo) {
   if (!mol.getNumAtoms()) {
     return;
   }
@@ -873,7 +873,7 @@ void rankMolAtoms(const ROMol &mol, std::vector<unsigned int> &res,
   std::vector<Canon::canon_atom> atoms(mol.getNumAtoms());
   std::vector<int> neighborIds(2 * mol.getNumBonds());
   initCanonAtoms(mol, atoms, neighborIds, includeChirality,
-                 includeStereoGroups, includeMacroAtomInfo);
+                 includeStereoGroups, includeTemplateInfo);
   AtomCompareFunctor ftor(&atoms.front(), mol);
   ftor.df_useIsotopes = includeIsotopes;
   ftor.df_useChirality = includeChirality;
@@ -882,7 +882,7 @@ void rankMolAtoms(const ROMol &mol, std::vector<unsigned int> &res,
   ftor.df_useNonStereoRanks = useNonStereoRanks;
   ftor.df_useChiralPresence = includeChiralPresence;
   ftor.df_useRgroupLabels = includeRgroupLabels;
-  ftor.df_useMacroAtomInfo = includeMacroAtomInfo;
+  ftor.df_useTemplateLabelsAndBonds = includeTemplateInfo;
 ;
 
   std::vector<int> order(mol.getNumAtoms());
@@ -906,6 +906,7 @@ void rankFragmentAtoms(const ROMol &mol, std::vector<unsigned int> &res,
                        bool breakTies, bool includeChirality,
                        bool includeIsotopes, bool includeAtomMaps,
                        bool includeChiralPresence, bool includeRingStereo) {
+                        
   PRECONDITION(atomsInPlay.size() == mol.getNumAtoms(), "bad atomsInPlay size");
   PRECONDITION(bondsInPlay.size() == mol.getNumBonds(), "bad bondsInPlay size");
   PRECONDITION(!atomSymbols || atomSymbols->size() == mol.getNumAtoms(),

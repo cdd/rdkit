@@ -413,8 +413,8 @@ class RDKIT_GRAPHMOL_EXPORT AtomCompareFunctor {
     }
 
     if (df_useRgroupLabels){
-      ivi = RDKit::MolOps::getAttachmentPointLabelNumber(dp_atoms[i].atom);
-      ivj = RDKit::MolOps::getAttachmentPointLabelNumber(dp_atoms[j].atom);
+      ivi = RDKit::MolOps::getRGroupNumber(dp_atoms[i].atom);
+      ivj = RDKit::MolOps::getRGroupNumber(dp_atoms[j].atom);
       
       if (ivi < ivj){
         return -1;
@@ -423,24 +423,49 @@ class RDKIT_GRAPHMOL_EXPORT AtomCompareFunctor {
       }
     }
 
-    if (df_useMacroAtomInfo){
-      std::string templateClass, templateName, iLabel, jLabel;
+    if (df_useTemplateLabelsAndBonds){
+      ivi = RDKit::MolOps::getTemplateLabelNumber(dp_atoms[i].atom);
+      ivj = RDKit::MolOps::getTemplateLabelNumber(dp_atoms[j].atom);
+      
+      if (ivi < ivj){
+        return -1;
+      } else if (ivi > ivj){
+        return 1;
+      }
 
-      if (dp_atoms[i].atom->getPropIfPresent(common_properties::molAtomClass, templateClass) &&
-          dp_atoms[i].atom->getPropIfPresent(common_properties::dummyLabel ,templateName)) {
-        iLabel = templateClass + ":" + templateName;
-      
-      
-        if (dp_atoms[j].atom->getPropIfPresent(common_properties::molAtomClass, templateClass) &&
-            dp_atoms[j].atom->getPropIfPresent(common_properties::dummyLabel ,templateName)) {
-          jLabel = templateClass + ":" + templateName;
-        }
-        if (iLabel < jLabel){
+      // check the macroBonds
+
+      ivi =  dp_atoms[i].bonds.size();
+      ivj =  dp_atoms[j].bonds.size();
+      if (ivi < ivj){
+        return -1;
+      } else if (ivi > ivj){
+        return 1;
+      }
+
+      for (unsigned int index=0 ; index < dp_atoms[i].bonds.size(); ++index) {
+        ivi =  dp_atoms[i].bonds[index].dp_macroBondInfo.getNumBonds();
+        ivj =  dp_atoms[j].bonds[index].dp_macroBondInfo.getNumBonds();
+        if (ivi < ivj){
           return -1;
-        } else if (iLabel > jLabel){
+        } else if (ivi > ivj){
           return 1;
         }
+
+        for (unsigned int macroBondIndex=0;  
+          macroBondIndex < dp_atoms[i].bonds[index].dp_macroBondInfo.getNumBonds() ; 
+          ++macroBondIndex) {
+            auto bondInfoi= dp_atoms[i].bonds[index].dp_macroBondInfo.getBond(macroBondIndex).beginAttachPt;
+            auto bondInfoj = dp_atoms[j].bonds[index].dp_macroBondInfo.getBond(macroBondIndex).beginAttachPt;
+
+            if (bondInfoi > bondInfoj) {
+              return -1;
+            } else if (bondInfoi < bondInfoj) {
+              return 1;
+            }
+        }
       }
+  
     }
 
     // isotopes if we're using them
@@ -589,7 +614,7 @@ class RDKIT_GRAPHMOL_EXPORT AtomCompareFunctor {
   bool df_useChiralPresence{true};
   bool df_useAtomMapsOnDummies{true};
   bool df_useRgroupLabels{false};
-  bool df_useMacroAtomInfo{false};
+  bool df_useTemplateLabelsAndBonds{false};
 
   AtomCompareFunctor() {}
   AtomCompareFunctor(Canon::canon_atom *atoms, const ROMol &m,
@@ -960,7 +985,7 @@ RDKIT_GRAPHMOL_EXPORT void rankMolAtoms(
     bool includeAtomMaps = true, bool includeChiralPresence = false,
     bool includeStereoGroups = true, bool useNonStereoRanks = false,
     bool includeRingStereo = true, bool useRgroupLabels = false,
-    bool useMacroAtomInfo = false);
+    bool includeTemplateInfo = false);
 
 //! Note that atom maps on dummy atoms will always be used
 RDKIT_GRAPHMOL_EXPORT void rankFragmentAtoms(

@@ -251,6 +251,22 @@ std::string GetAtomSmiles(const Atom *atom, const SmilesWriteParams &params) {
   return res;
 }
 
+namespace {
+  Bond::BondType getBondTypeFromBondTypeOrMacroBondInfo(const Bond *bond) {
+    auto ret = bond->getBondType();
+    if (ret == Bond::BondType::UNSPECIFIED && bond->getMacroBondInfo() != nullptr) {
+      for (auto &mbond : bond->getMacroBondInfo()->getBonds()) {
+        if (mbond.bondType != ret && ret != Bond::BondType::UNSPECIFIED ) {
+          return Bond::BondType::UNSPECIFIED;  // must be two different bond types in the macroBondInfo
+        }
+        ret = static_cast<Bond::BondType>(mbond.bondType);
+      }
+    }
+    return static_cast<Bond::BondType>(ret); 
+  }
+} //namespace
+
+
 std::string GetBondSmiles(const Bond *bond, const SmilesWriteParams &params,
                           int atomToLeftIdx) {
   PRECONDITION(bond, "bad bond");
@@ -280,7 +296,7 @@ std::string GetBondSmiles(const Bond *bond, const SmilesWriteParams &params,
 
   bond->clearProp(common_properties::_TraversalRingClosureBond);
 
-  switch (bond->getBondType()) {
+  switch (getBondTypeFromBondTypeOrMacroBondInfo(bond)) {
     case Bond::SINGLE:
       if (dir != Bond::NONE && dir != Bond::UNKNOWN) {
         switch (dir) {
@@ -642,13 +658,13 @@ std::string MolToSmiles(const ROMol &mol, const SmilesWriteParams &params,
       const bool includeAtomMaps = true;
       const bool useRgroupLabels = params.useRgroupLabels;
       const bool useRingStereo = true;
-      const bool useMacroAtomInfo = params.useMacroAtomInfo;
+      const bool useTemplateInfo = params.useTemplateInfo;
 
       Canon::rankMolAtoms(*tmol, ranks, breakTies, includeChirality,
                           includeIsotopes, includeAtomMaps,
                           includeChiralPresence, includeStereoGroups,
 +                         useNonStereoRanks, useRingStereo, useRgroupLabels,
-                          useMacroAtomInfo);
+                          useTemplateInfo);
       if (params.canonical && params.ignoreAtomMapNumbers) {
         for (auto atom : tmol->atoms()) {
           atom->setAtomMapNum(atomMapNums[atom->getIdx()]);
@@ -1028,11 +1044,6 @@ std::string MolFragmentToSmiles(const ROMol &mol,
         tmol, ranks, atomsInPlay, bondsInPlay, atomSymbols, bondSymbols,
         breakTies, params.doIsomericSmiles, params.doIsomericSmiles,
         !params.ignoreAtomMapNumbers, includeChiralPresence, includeRingStereo);
-    // std::cerr << "RANKS: ";
-    // std::copy(ranks.begin(), ranks.end(),
-    //           std::ostream_iterator<int>(std::cerr, " "));
-    // std::cerr << std::endl;
-    // MolOps::rankAtomsInFragment(tmol,ranks,atomsInPlay,bondsInPlay,atomSymbols,bondSymbols);
   } else {
     for (unsigned int i = 0; i < tmol.getNumAtoms(); ++i) {
       ranks[i] = i;

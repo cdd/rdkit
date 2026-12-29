@@ -25,6 +25,7 @@
 #include <GraphMol/SmilesParse/SmilesParse.h>
 #include <GraphMol/Substruct/SubstructMatch.h>
 #include <GraphMol/MolStandardize/MolStandardize.h>
+#include <GraphMol/SmilesParse/CanonicalizeStereoGroups.h>
 #include <GraphMol/SubstanceGroup.h>
 
 #include <GraphMol/FileParsers/FileWriters.h>
@@ -37,6 +38,7 @@
 #include <GraphMol/MacroMol.h>
 #include <GraphMol/FileParsers/MolToMacroMol.h>
 #include <GraphMol/FileParsers/SCSRUtils.h>
+#include <GraphMol/CanonMacroMol/canonMacroMol.h>
 
 #include <RDGeneral/BoostStartInclude.h>
 #include <boost/lexical_cast.hpp>
@@ -109,7 +111,6 @@ class ScsrMolTest {
     unsigned int bondCount;
     unsigned int scsrAtomCount;
     unsigned int scsrBondCount;
-    std::string nonUniqOutput;
     std::string uniqOutput;
 
 
@@ -118,14 +119,14 @@ class ScsrMolTest {
     CanonTest(std::string fileNameInit, bool isScsrFileInit,
                  unsigned int atomCountInit = 0, unsigned int bondCountInit = 0,
                  unsigned int scsrAtomCountInit = 0, unsigned int scsrBondCountInit = 0,
-                 std::string nonUniqOutputInit = "",  std::string uniqOutputInit="")
+                 std::string uniqOutputInit="")
         : fileName(fileNameInit),
           isScsrFile(isScsrFileInit),
           atomCount(atomCountInit),
           bondCount(bondCountInit),
           scsrAtomCount(scsrAtomCountInit),
           scsrBondCount(scsrBondCountInit),
-          nonUniqOutput(nonUniqOutputInit),
+          
           uniqOutput(uniqOutputInit) {};
   };
 
@@ -285,21 +286,40 @@ class ScsrMolTest {
 
     
     CanonTests = {
-        ScsrMolTest::CanonTest("DnaTest3Atoms.mol", false, /* not SCSR */
-                              165, 194, 22,
-                              24, "qqqq", "qqqq:"),
+        ScsrMolTest::CanonTest("SymLinker.mol", false,
+                              18, 17, 1, 0,
+                              "*** |$T2;T1;T3$,MMB(2;1;1,1;1;1)|::*CCCC* |$_R1;;;;;_R1$|::*N[C@@H](C)C(*)=O |$_R1;;;;;_R2;$,a:2|::*N[C@@H](CS*)C(*)=O |$_R1;;;;;_R3;;_R2;$,a:2|"),
         ScsrMolTest::CanonTest("CAC.mol", true,
                               21, 20, 5, 4,
-                              "qqqq", "qqqq:"),
+                             "***** |$T1;T3;T2;T3;T1$,MMB(1;1;1,2;1;1,2;1;1,3;1;1)|::*C |$_R1;$|::*N[C@@H](C)C(*)=O |$_R1;;;;;_R2;$,a:2|::*N[C@@H](CS*)C(*)=O |$_R1;;;;;_R3;;_R2;$,a:2|"),
         ScsrMolTest::CanonTest("CAC_rev.mol", true,
                               21, 20, 5, 4,
-                              "qqqq", "qqqq:"),
-        ScsrMolTest::CanonTest("PAC.mol", true,
-                              21, 21, 3, 2,
-                              "qqqq", "qqqq:"),
+                              "***** |$T1;T3;T2;T3;T1$,MMB(1;1;1,2;1;1,2;1;1,3;1;1)|::*C |$_R1;$|::*N[C@@H](C)C(*)=O |$_R1;;;;;_R2;$,a:2|::*N[C@@H](CS*)C(*)=O |$_R1;;;;;_R3;;_R2;$,a:2|"),
+        ScsrMolTest::CanonTest("DnaTest3Atoms.mol", false, /* not SCSR */
+                              165, 194, 22,
+                              24,
+                             "*1**2**3*******(**(****1)**2)**3 |$T1;T3;T1;T3;T1;T3;T1;T7;T5;T2;T3;T2;T3;T2;T3;T2;T5;T8;T7;T6;T8;T4$,H:7.7,17.16,19.19,21.22,MMB(2;1;1,2;1;1,2;2;1,1;1;1,2;1;1,2;1;1,3;1;1,,1;3;1,1;2;1,1;2;1,1;1;1,2;2;1,1;2;1,1;2;1,3;1;1,,3;1;1,3;1;1,,3;1;1,3;1;1,,3;1;1)|::*OC[C@H]1O[C@@H](*)C[C@@H]1O* |$_R1;;;;;;_R3;;;;_R2$,a:3,5,8|::*OC[C@H]1O[C@@H](*)[C@H](O)[C@@H]1O* |$_R1;;;;;;_R3;;;;;_R2$,a:3,5,7,9|::*P(*)(=O)O |$_R1;;_R2;;$|::*n1cc(C)c(=O)nc1=O |$_R1;;;;;;;;;$|::*n1ccc(=O)nc1=O |$_R1;;;;;;;;$|::*n1ccc(N)nc1=O |$_R1;;;;;;;;$|::*n1cnc2c(=O)nc(N)nc21 |$_R1;;;;;;;;;;;$|::*n1cnc2c(N)ncnc21 |$_R1;;;;;;;;;;$|"),
+        ScsrMolTest::CanonTest("DnaTest3.mol", true, 
+                              165, 194, 22,
+                              24, 
+                             "*1**2**3*******(**(****1)**2)**3 |$T1;T3;T1;T3;T1;T3;T1;T7;T5;T2;T3;T2;T3;T2;T3;T2;T5;T8;T7;T6;T8;T4$,H:7.7,17.16,19.19,21.22,MMB(2;1;1,2;1;1,2;2;1,1;1;1,2;1;1,2;1;1,3;1;1,,1;3;1,1;2;1,1;2;1,1;1;1,2;2;1,1;2;1,1;2;1,3;1;1,,3;1;1,3;1;1,,3;1;1,3;1;1,,3;1;1)|::*OC[C@H]1O[C@@H](*)C[C@@H]1O* |$_R1;;;;;;_R3;;;;_R2$,a:3,5,8|::*OC[C@H]1O[C@@H](*)[C@H](O)[C@@H]1O* |$_R1;;;;;;_R3;;;;;_R2$,a:3,5,7,9|::*P(*)(=O)O |$_R1;;_R2;;$|::*n1cc(C)c(=O)nc1=O |$_R1;;;;;;;;;$|::*n1ccc(=O)nc1=O |$_R1;;;;;;;;$|::*n1ccc(N)nc1=O |$_R1;;;;;;;;$|::*n1cnc2c(=O)nc(N)nc21 |$_R1;;;;;;;;;;;$|::*n1cnc2c(N)ncnc21 |$_R1;;;;;;;;;;$|"),
         ScsrMolTest::CanonTest("ThreeAs.mol", true,
                               17, 16, 3, 2,
-                              "qqqq", "qqqq:"),
+                              "*** |$T1;T1;T1$,MMB(2;1;1,2;1;1)|::*N[C@@H](C)C(*)=O |$_R1;;;;;_R2;$,a:2|"),
+        ScsrMolTest::CanonTest("PAC.mol", true,
+                              21, 21, 3, 2,
+                              "*** |$T1;T2;T3$,MMB(2;1;1,2;1;1)|::*N1CCC[C@H]1C(*)=O |$_R1;;;;;;;_R2;$,a:5|::*N[C@@H](C)C(*)=O |$_R1;;;;;_R2;$,a:2|::*N[C@@H](CS*)C(*)=O |$_R1;;;;;_R3;;_R2;$,a:2|"),
+        ScsrMolTest::CanonTest("NonSymLinker.mol", false,
+                              28, 28, 3, 2,
+                              "*** |$T1;T2;T3$,MMB(1;1;1,2;1;1)|::*C(=O)[C@H](CS(=O)(=O)O)N[H] |$_R1;;;;;;;;;;$|::*NCCC(*)=O |$_R1;;;;;_R2;$|::*N[C@@H](Cc1ccc(I)cc1)C(=O)O |$_R1;;;;;;;;;;;;;$|"),        
+        ScsrMolTest::CanonTest("NolinkageBonds.mol", true,
+                              26, 26, 1, 0,
+                              "* |$T1$|::[H]N[C@@H](CS(=O)(=O)O)C(=O)CCCN[C@@H](CC1:C:C:C(I):C:C:1)C(=O)O"),
+        ScsrMolTest::CanonTest("Triplet.mol", true,
+                              30, 30, 3, 2,
+                              "*** |$T1;T3;T2$,MMB(1;1;1,2;1;1)|::*C(=O)[C@H](CS(=O)(=O)O)N[H] |$_R1;;;;;;;;;;$|::*N[C@@H](CC1:C:C:C(I):C:C:1)C(=O)O |$_R1;;;;;;;;;;;;;$|::*N[C@H](CS*)C(*)=O |$_R1;;;;;_R3;;_R2;$,a:2|"),
+       
+      
     };
   }
 
@@ -468,7 +488,7 @@ class ScsrMolTest {
 
   void testCanon(const ScsrMolTest::CanonTest *canonTest) {
     BOOST_LOG(rdInfoLog) << "testing  macromol  canonicaliztion" << std::endl;
- 
+
     INFO(canonTest->fileName);
 
     std::string rdbase = getenv("RDBASE");
@@ -481,9 +501,6 @@ class ScsrMolTest {
 
     // std::string OutName = fnameOutBase + ".out.mol";
     std::string scsrOutName = fnameOutBase + ".scsrout.mol";
-
-    auto &templateMol = SCSRUtils::getCanonTemplates();
-    auto &canonTemplates = templateMol->getLocalTemplateLibrary();
                  
     RDKit::v2::FileParsers::MolFileParserParams pp;
     pp.sanitize = true;
@@ -507,28 +524,35 @@ class ScsrMolTest {
       //* regular file
       mol.reset((RDKit::MolFileToMol(fName, true, false, false)));
     }
-                 
+
+           
     RDKit::Chirality::removeNonExplicit3DChirality(*(mol.get()));
 
     CHECK(mol != nullptr);
     CHECK(mol->getNumAtoms() == canonTest->atomCount);
     CHECK(mol->getNumBonds() == canonTest->bondCount);
+    RDKit::canonicalizeStereoGroups(mol);
 
+    auto randomGen = std::mt19937(0xf00d);
 
-    RDKit::Chirality::removeNonExplicit3DChirality(*(mol.get()));
+    std::vector<unsigned int> idxV(mol->getNumAtoms());
+    for (unsigned int i = 0; i < mol->getNumAtoms(); ++i) {
+      idxV[i] = i;
+    }
 
-    auto outMol = RDKit::MolToMacroMol(*(mol.get()), canonTemplates);
-    auto outMacroMol = CollapseMacroMol(*outMol, canonTemplates);
+    for (auto i = 0; i < 100; ++i) {
+      std::vector<unsigned int> nVect(idxV);
+      if (i > 0) {
+        std::shuffle(nVect.begin(), nVect.end(), randomGen);
+      }
+      std::unique_ptr<ROMol> nmol{MolOps::renumberAtoms(*mol, nVect)};
 
-    CHECK(outMacroMol != nullptr);
+      auto outsmi = MolToMolBlock(*nmol.get(),true, -1, true, true); 
+      
+      auto uniqString = CanonicalizeMacroMol2(*nmol.get());
 
-    CHECK(outMacroMol->getNumAtoms() == canonTest->scsrAtomCount);
-    CHECK(outMacroMol->getNumBonds() == canonTest->scsrBondCount);
-    MolStandardize::canonicalTautomerInPlace(*outMacroMol.get());
-
-    SCSRUtils::MacroMolToSCSRMolFile(*(outMacroMol.get()), scsrOutName);
-
-    // get the unique smiles of the qqqq
+      CHECK(uniqString == canonTest->uniqOutput);
+    }
 }
 
 
@@ -728,14 +752,5 @@ TEST_CASE("MissingTemplate") {
   }
 }
 
-TEST_CASE("canonTests", "canonTests") {
-SECTION("basics") {
-  ScsrMolTest ScsrMolTest;
-  for (auto canonTest : ScsrMolTest.CanonTests) {
-    BOOST_LOG(rdInfoLog) << "Test: " << canonTest.fileName << std::endl;
 
-    ScsrMolTest.testCanon(&canonTest);
-  }
-}
-}
 

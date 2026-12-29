@@ -110,10 +110,10 @@ rdkit_catch_test(fileParsersCatchTest file_parsers_catch.cpp
     LINK_LIBRARIES FileParsers)
 
 rdkit_catch_test(macromolsCatchTest macromols_catch.cpp
-    LINK_LIBRARIES FileParsers MolStandardize)
+    LINK_LIBRARIES FileParsers MolStandardize CanonMacroMol)
 
-rdkit_catch_test(testMolToMacroMol testMolToMacroMol.cpp
-    LINK_LIBRARIES FileParsers)
+ rdkit_catch_test(testMolToMacroMol testMolToMacroMol.cpp
+     LINK_LIBRARIES FileParsers )
 
 rdkit_catch_test(testMolFromMacroMol testMolFromMacroMol.cpp
     LINK_LIBRARIES FileParsers)

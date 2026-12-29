@@ -51,7 +51,7 @@ struct RDKIT_SMILESPARSE_EXPORT SmilesWriteParams {
   bool ignoreAtomMapNumbers = false; /**< If true, ignores any atom map numbers
                                         when canonicalizing the molecule */
   bool useRgroupLabels = false; /**< If true, the Rgroup lables (r1, r2 etc) are used in canonicaliztion */
-  bool useMacroAtomInfo = false; /**< If true, the macro atoms names and classes are used in canonicalization */
+  bool useTemplateInfo = false; /**< If true, the macro atoms names and classes are used in canonicalization */
 };
 
 namespace SmilesWrite {
@@ -72,6 +72,7 @@ BETTER_ENUM(CXSmilesFields, uint32_t,  // clang-format off
   CX_COORDINATE_BONDS = 1 << 11,
   CX_HYDROGEN_BONDS = 1 << 12,
   CX_ZERO_BONDS = 1 << 13,
+  CX_MACROMOL_BONDS = 1 << 14,
   CX_ALL = 0x7fffffff,
   CX_ALL_BUT_COORDS = CX_ALL ^ CX_COORDS
 );

@@ -20,7 +20,6 @@
 #include "FileParsers.h"
 #include <GraphMol/MacroMol.h>
 #include <GraphMol/FileParsers/MolFromMacroMol.h>
-#include "SCSRUtils.h"
 #include <string_view>
 
 namespace RDKit {
@@ -90,8 +89,6 @@ private:
 
 
 public:
-
-    static std::unique_ptr<RDKit::MacroMol> &getCanonTemplates();
 
     static RDKIT_FILEPARSERS_EXPORT void AdjustBaseHBonds(
         std::unique_ptr<RDKit::MacroMol> &macroMol,  SCSRBaseHbondOptions scsrBaseHbondOptions);

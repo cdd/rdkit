@@ -1297,22 +1297,20 @@ unsigned int addExplicitAttachmentPoint(RWMol &mol, unsigned int atomIdx,
   return idx;
 }
 
-}  // namespace details
-
-unsigned int getAttachmentPointLabelNumber(const Atom *atom) {
+unsigned int getAtomLabelNumber(const Atom *atom, std::string_view prefix, unsigned int maxAllowedDegree = 0) {
   PRECONDITION(atom, "bad atom");
-  if (atom->getAtomicNum() != 0 || atom->getDegree() != 1) {
+  if (atom->getAtomicNum() != 0 || (maxAllowedDegree != 0 && atom->getDegree() > maxAllowedDegree)) {
     return 0;
   }
   std::string label;
   if (!atom->getPropIfPresent(common_properties::atomLabel, label) ||
-      label.size() <= attachmentPointLabelPrefix.size() ||
-      label.compare(0, attachmentPointLabelPrefix.size(),
-                    attachmentPointLabelPrefix) != 0) {
+      label.size() <= prefix.size() ||
+      label.compare(0, prefix.size(),
+                    prefix) != 0) {
     return 0;
   }
   // lexical_cast accepts a leading sign, so check the suffix ourselves
-  const auto suffix = label.substr(attachmentPointLabelPrefix.size());
+  const auto suffix = label.substr(prefix.size());
   if (suffix.find_first_not_of("0123456789") != std::string::npos) {
     return 0;
   }
@@ -1324,6 +1322,22 @@ unsigned int getAttachmentPointLabelNumber(const Atom *atom) {
   }
   return result;
 }
+
+}  // namespace details
+
+unsigned int getAttachmentPointLabelNumber(const Atom *atom) {
+  return details::getAtomLabelNumber(atom, attachmentPointLabelPrefix, 1);
+}
+
+unsigned int getRGroupNumber(const Atom *atom) {
+  return  details::getAtomLabelNumber(atom, rGroupPrefix);
+}
+
+unsigned int getTemplateLabelNumber(const Atom *atom) {
+  return  details::getAtomLabelNumber(atom, templateLabelPrefix);
+}
+
+
 
 bool isMarkedAttachmentPoint(const Atom *atom) {
   PRECONDITION(atom, "bad atom");

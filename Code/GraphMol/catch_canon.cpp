@@ -389,8 +389,8 @@ TEST_CASE("chiralRandomTest") {
 TEST_CASE("RgroupCanonTest") {
   SECTION("RgroupCanonTest") {
     std::vector<std::string> tests = {
-        "C1C(*)CC(*)CC1* |$;;_AP1;;;_AP3;;;_AP2$|",
-        "C1C(*)CC(*)CC1* |$;;_AP3;;;_AP2;;;_AP1$|",
+        "[*]C1CC([*])CC([*])C1 |$_R1;;;;_R2;;;_R3;$|",
+        "[*]C1CC([*])CC([*])C1 |$_R3;;;;_R2;;;_R1;$|",
     };
 
     UseLegacyStereoPerceptionFixture reset_stereo_perception{false};
@@ -421,7 +421,7 @@ TEST_CASE("RgroupCanonTest") {
         RDKit::SmilesWriteParams wp;
         wp.canonical = true;
         wp.useRgroupLabels = true;
-        wp.useMacroAtomInfo = true;
+        wp.useTemplateInfo = true;
        
         RDKit::canonicalizeStereoGroups(nmol);
 
@@ -436,6 +436,58 @@ TEST_CASE("RgroupCanonTest") {
     }
   }
 }
+
+TEST_CASE("MacroAtomCanonTest") {
+  SECTION("MacroAtomCanonTest") {
+    std::vector<std::string> tests = {
+        "******* |$T1;T5;T3;T2;T8;T2;T7$|",
+    };
+
+    UseLegacyStereoPerceptionFixture reset_stereo_perception{false};
+
+    for (const auto &smi1 : tests) {
+      INFO(smi1);
+
+      SmilesParserParams rps;
+      rps.sanitize = true;
+      rps.removeHs = false;
+
+      std::unique_ptr<ROMol> mol1{SmilesToMol(smi1, rps)};
+      REQUIRE(mol1);
+
+      std::vector<unsigned int> idxV(mol1->getNumAtoms());
+      for (unsigned int i = 0; i < mol1->getNumAtoms(); ++i) {
+        idxV[i] = i;
+      }
+
+      std::string smiExpected = "";
+      auto randomGen = std::mt19937(0xf00d);
+      for (auto i = 0; i < 100; ++i) {
+        std::vector<unsigned int> nVect(idxV);
+        if (i > 0) {
+          std::shuffle(nVect.begin(), nVect.end(), randomGen);
+        }
+        std::unique_ptr<ROMol> nmol{MolOps::renumberAtoms(*mol1, nVect)};
+        RDKit::SmilesWriteParams wp;
+        wp.canonical = true;
+        wp.useRgroupLabels = true;
+        wp.useTemplateInfo = true;
+       
+        RDKit::canonicalizeStereoGroups(nmol);
+
+        auto outSmi1 = MolToCXSmiles(*nmol, wp);
+
+        if (smiExpected == "") {
+          smiExpected = outSmi1;
+        } else {
+          CHECK(outSmi1 == smiExpected);
+        }
+      }
+    }
+  }
+}
+
+
 
 
 TEST_CASE("pseudoTestCanonFailure") {

@@ -1435,6 +1435,35 @@ inline constexpr std::string_view attachmentPointLabelPrefix = "_AP";
 RDKIT_GRAPHMOL_EXPORT unsigned int getAttachmentPointLabelNumber(
     const Atom *atom);
 
+//! prefix used for Rgroup atom labels
+inline constexpr std::string_view rGroupPrefix = "_R";
+
+//! returns the positive integer from a valid _R<n> Rgroup label
+/*!
+ * The atom must be dummy atom whose atom label consists of
+ * rGroupLabelPrefix followed by a positive decimal integer. Returns
+ * 0 if the atom does not have a valid numbered rgroup label.
+ *
+ * @param atom the atom to inspect
+ */
+RDKIT_GRAPHMOL_EXPORT unsigned int getRGroupNumber(
+    const Atom *atom);
+
+//! prefix used for Template atom labels
+inline constexpr std::string_view templateLabelPrefix = "T";
+
+//! returns the positive integer from a valid _T<n> Template label
+/*!
+ * The atom must be dummy atom whose atom label consists of
+ * templateLabelPrefix followed by a positive decimal integer. Returns
+ * 0 if the atom does not have a valid numbered rgroup label.
+ *
+ * * @param atom the atom to inspect
+ */
+
+RDKIT_GRAPHMOL_EXPORT unsigned int getTemplateLabelNumber(
+    const Atom *atom);
+
 //! returns whether an atom is a marked explicit attachment point
 /*!
  * A marked explicit attachment point is a degree-one dummy atom with the
